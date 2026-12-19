@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trade Planner</title>
+<meta name="claude:search" content="Black-and-white glass-style trade planner with an always-moving monochrome background. Enter an opening balance, number of trades, compound percentage, minutes per trade and a starting time to get a trade-by-trade list showing clock time, balance and amount to earn, then tap Add Trade as each one is earned. Similar to a compound interest trade schedule or trade target calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--fg:#fff;--mut:rgba(255,255,255,.58);--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:#000}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:22px;letter-spacing:.16em;text-transform:uppercase;margin:6px 0 2px;font-weight:700}
+.sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);animation:up .6s both}
+.card:nth-of-type(2){animation-delay:.08s}.card:nth-of-type(3){animation-delay:.16s}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+input{width:100%;min-height:46px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;color:#fff;font:600 16px Inter,system-ui,sans-serif;padding:11px 12px;outline:none;transition:border-color .2s,background .2s}
+input:focus{border-color:#fff;background:rgba(255,255,255,.1)}
+.tile{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.tile small{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.tile b{display:block;font-size:19px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.nx{margin:12px 2px 0;color:var(--mut);font-size:13px}.nx b{color:#fff}
+.bar{display:flex;gap:8px;margin-bottom:10px}.bar button{flex:1}
+button{font:600 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;transition:.2s}
+button:active{transform:scale(.97)}
+button.pri{background:#fff;color:#000;border-color:#fff}
+button:disabled{opacity:.35;cursor:default}
+.tbl{padding:10px}
+.head,.row{display:grid;grid-template-columns:24px 1.15fr 1fr .9fr 72px;gap:4px;align-items:center;padding:9px 4px}
+.head{color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+#rows{position:relative;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.row{border-bottom:1px solid rgba(255,255,255,.07);font-size:12.5px;font-variant-numeric:tabular-nums}
+.row span{min-width:0;overflow-wrap:anywhere}
+.row small{display:block;color:var(--mut);font-size:10.5px}
+.row.done{opacity:.4}
+.row.cur{background:rgba(255,255,255,.1);border:1px solid #fff;border-radius:12px;box-shadow:0 0 22px rgba(255,255,255,.2)}
+.row button{width:100%;padding:8px 2px;font-size:11.5px}
+.up{font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<main>
+<h1>Trade Planner</h1>
+<p class="sub">Plan every trade. Compound every step.</p>
+
+<section class="card"><div class="grid">
+<div><label for="bal">Opening Balance</label><input id="bal" type="number" inputmode="decimal" min="0" step="any"></div>
+<div><label for="n">Trades</label><input id="n" type="number" inputmode="numeric" min="1" max="1500" step="1"></div>
+<div><label for="pct">Compound %</label><input id="pct" type="number" inputmode="decimal" min="0" step="any"></div>
+<div><label for="dur">Every Trade (min)</label><input id="dur" type="number" inputmode="decimal" min="1" step="any"></div>
+<div class="full"><label for="st">Starting Time</label><input id="st" type="time"></div>
+</div></section>
+
+<section class="card"><div class="grid">
+<div class="tile"><small>Current Balance</small><b id="cur">0</b></div>
+<div class="tile"><small>Earned</small><b id="earn">0</b></div>
+<div class="tile"><small>Trades Done</small><b id="dn">0</b></div>
+<div class="tile"><small>Final Balance</small><b id="fin">0</b></div>
+</div><p class="nx">Next trade at <b id="nx">-</b></p></section>
+
+<section class="card tbl">
+<div class="bar"><button id="undo">Undo</button><button id="go">Go to current</button><button id="reset">Reset</button></div>
+<div class="head"><span>#</span><span>Time</span><span>Balance</span><span>Earn</span><span></span></div>
+<div id="rows"></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),K='bwtp';
+let S={bal:50,n:70,pct:.502,dur:10,start:'09:00',done:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const nf=d=>v=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),f2=nf(2),f3=nf(3);
+function ft(m){const d=Math.floor(m/1440),x=((m%1440)+1440)%1440,h=Math.floor(x/60),n=Math.floor(x%60);return(h%12||12)+':'+String(n).padStart(2,'0')+' '+(h<12?'AM':'PM')+(d>0?' +'+d+'d':'')}
+function load(){$('bal').value=S.bal;$('n').value=S.n;$('pct').value=S.pct;$('dur').value=S.dur;$('st').value=S.start}
+function read(){
+ const b=parseFloat($('bal').value),n=parseInt($('n').value),p=parseFloat($('pct').value),d=parseFloat($('dur').value);
+ S.bal=b>=0?b:0;S.n=Math.min(1500,Math.max(1,n||1));S.pct=p>=0?p:0;S.dur=d>0?d:1;S.start=$('st').value||'09:00';
+ S.done=Math.min(S.done||0,S.n)
+}
+function render(){
+ const q=S.start.split(':'),t0=(+q[0])*60+(+q[1]||0);
+ let bal=S.bal,rows='',cur=S.bal,nxt='All trades done';
+ for(let i=0;i<S.n;i++){
+  const e=bal*S.pct/100,c=i==S.done;
+  if(c){cur=bal;nxt=ft(t0+i*S.dur)}
+  rows+='<div class="row '+(i<S.done?'done':c?'cur':'')+'"><span>'+(i+1)+'</span><span><b>'+ft(t0+i*S.dur)+'</b><small>'+(+S.dur.toFixed(2))+' min</small></span><span>'+f2(bal)+'</span><span class="up">+'+f3(e)+'</span><button data-i="'+i+'"'+(c?' class="pri"':' disabled')+'>'+(i<S.done?'&#10003; Done':'Add Trade')+'</button></div>';
+  bal+=e
+ }
+ if(S.done>=S.n)cur=bal;
+ $('cur').textContent=f2(cur);$('earn').textContent='+'+f2(cur-S.bal);$('dn').textContent=S.done+' / '+S.n;$('fin').textContent=f2(bal);$('nx').textContent=nxt;
+ $('rows').innerHTML=rows;$('undo').disabled=!S.done;
+ try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+}
+function goCur(sm){const c=document.querySelector('.row.cur'),r=$('rows');if(c)r.scrollTo({top:c.offsetTop-r.clientHeight/2+c.offsetHeight/2,behavior:sm?'smooth':'auto'})}
+['bal','n','pct','dur','st'].forEach(id=>$(id).addEventListener('input',()=>{read();render()}));
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&+b.dataset.i===S.done){S.done++;render();goCur(false)}});
+$('undo').onclick=()=>{if(S.done>0){S.done--;render();goCur(false)}};
+$('go').onclick=()=>goCur(true);
+let rt=0;
+$('reset').onclick=function(){
+ if(!rt){this.textContent='Tap again to reset';rt=setTimeout(()=>{rt=0;this.textContent='Reset'},3000)}
+ else{clearTimeout(rt);rt=0;this.textContent='Reset';S.done=0;render();goCur(false)}
+};
+load();read();render();goCur(false);
+
+/* always-moving monochrome background */
+const cv=$('bg'),cx=cv.getContext('2d');let W,H;
+function rz(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',rz);rz();
+const R=Math.random,
+B=Array.from({length:5},()=>({x:R(),y:R(),r:.35+R()*.3,s:.12+R()*.2,p:R()*6.28,a:.09+R()*.08})),
+P=Array.from({length:80},()=>({x:R(),y:R(),r:.5+R()*1.5,v:.015+R()*.05,p:R()*6.28}));
+let L=0;
+function fr(ms){
+ const t=ms/1000,dt=Math.min(t-L,.1);L=t;
+ cx.globalAlpha=1;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+ for(const b of B){
+  const m=Math.max(W,H),x=(b.x+Math.sin(t*b.s+b.p)*.3)*W,y=(b.y+Math.cos(t*b.s*.8+b.p)*.3)*H,r=b.r*m,
+  g=cx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'rgba(255,255,255,'+b.a+')');g.addColorStop(1,'rgba(255,255,255,0)');
+  cx.fillStyle=g;cx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ cx.fillStyle='#fff';
+ for(const p of P){
+  p.y-=p.v*dt;if(p.y<-.02){p.y=1.02;p.x=R()}
+  cx.globalAlpha=.2+.5*Math.abs(Math.sin(t*.7+p.p));
+  cx.beginPath();cx.arc((p.x+Math.sin(t*.25+p.p)*.02)*W,p.y*H,p.r,0,6.283);cx.fill()
+ }
+ requestAnimationFrame(fr)
+}
+requestAnimationFrame(fr);
+</script>
+</body>
+</html>
